@@ -2,43 +2,78 @@ import { useState, useRef } from "react";
 import ResultModal from "./ResultModal";
 
 export default function TimerChallenge({ title, targetTime }) {
-  const [timerExpired, setTimerExpired] = useState(false);
-  const [timerStarted, setTimerStarted] = useState(false);
+  // const [timerExpired, setTimerExpired] = useState(false);
+  // const [timerStarted, setTimerStarted] = useState(false);
+  const [timeRemaining, setTimeRemaining] = useState(targetTime * 1000);
   const timer = useRef();
   const dialog = useRef();
 
   function handleStart() {
-    timer.current = setTimeout(() => {
-      setTimerExpired(true);
-      dialog.current.showModal();
-    }, targetTime * 1000);
-    setTimerStarted(true);
+    // timer.current = setTimeout(() => {
+    //   setTimerExpired(true);
+    //   dialog.current.open();
+    // }, targetTime * 1000);
+    // setTimerStarted(true);
+
+    //to know the remaining time we need setIntenal, setTimeout doesn't give that. We will call this every 10 mili seconds to keep track of teh time.
+    timer.current = setInterval(() => {
+      setTimeRemaining((prevTime) => prevTime - 10);
+    }, 10);
   }
 
+  //manually stopping the timer
   function handleStop() {
-    clearTimeout(timer.current);
+    // clearTimeout(timer.current);
+    dialog.current.open();
+    clearInterval(timer.current);
+  }
+
+  const timerIsActive = timeRemaining > 0 && timeRemaining < targetTime * 1000;
+
+  //we have to stop the timer even when it is expired even though stop is not clicked so
+  if (timeRemaining <= 0) {
+    clearInterval(timer.current);
+    dialog.current.open();
+  }
+
+  function handleReset() {
+    setTimeRemaining(targetTime * 1000);
   }
 
   return (
     <>
-      <ResultModal ref={dialog} result="lost" targetTime={targetTime} />
+      <ResultModal
+        ref={dialog}
+        remainingTime={timeRemaining}
+        targetTime={targetTime}
+        onReset={handleReset}
+      />
       <section className="challenge">
         <h2>{title}</h2>
         <p className="challenge-time">
           {targetTime} second{targetTime > 1 ? "s" : ""}
         </p>
         <p>
-          <button onClick={timerStarted ? handleStop : handleStart}>
-            {timerStarted ? "Stop" : "Start"} Challenge
+          <button onClick={timerIsActive ? handleStop : handleStart}>
+            {timerIsActive ? "Stop" : "Start"} Challenge
           </button>
         </p>
-        <p className={timerStarted ? "active" : undefined}>
-          {timerStarted ? "Time is running..." : "Timer inactive"}
+        <p className={timerIsActive ? "active" : undefined}>
+          {timerIsActive ? "Time is running..." : "Timer inactive"}
         </p>
       </section>
     </>
   );
 }
+
+/*
+Although everything works finw in here. We can optimize where thebResultModal is rendered. 
+Like here in JSX it is placed above the 'challenge' section. But then it sometimes can create the styling problem. So we can include this in the index.html or main root.
+For this we need PORTAL i.e, createPortal from the 'react-dom'. for implementation check ResultModal component.(just wrap the JSX with this function)
+This createPortal teleports the dialog or modal in the different place in DOM. So that it is not deeply nested in our content but be relatively close to the root of the body. 
+It is helful for accessability reasons also.
+
+*/
 
 /*
 (1)
